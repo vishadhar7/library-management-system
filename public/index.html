@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Library System</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f0f2f5; margin: 0; padding: 20px; }
+        .card { background: white; padding: 30px; max-width: 500px; margin: 40px auto; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        h2, h3 { margin-top: 0; color: #333; }
+        input, button { width: 100%; padding: 12px; margin: 10px 0; box-sizing: border-box; border-radius: 6px; font-size: 15px; }
+        input { border: 1px solid #ccc; background: #fafafa; }
+        button { background: #007BFF; color: white; border: none; cursor: pointer; font-weight: bold; }
+        button:hover { background: #0056b3; }
+        .btn-secondary { background: #28a745; margin-top: 5px; }
+        .btn-secondary:hover { background: #218838; }
+        .hidden { display: none; }
+        ul { list-style: none; padding: 0; }
+        li { background: #f8f9fa; margin: 8px 0; padding: 12px; border-radius: 6px; border: 1px solid #e9ecef; display: flex; justify-content: space-between; }
+        
+        .nav-tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        .nav-tabs button { background: #e4e6eb; color: #4b4b4b; margin: 0; padding: 8px 16px; width: auto; font-size: 14px; }
+        .nav-tabs button.active { background: #007BFF; color: white; }
+        
+        .profile-info { background: #f8f9fa; padding: 20px; border-radius: 6px; border-left: 5px solid #007BFF; }
+    </style>
+</head>
+<body>
+
+    <div id="login-page" class="card">
+        <h2>Library Login / Register</h2>
+        <input type="text" id="username" placeholder="Username">
+        <input type="password" id="password" placeholder="Password">
+        <button onclick="handleLogin()">Login</button>
+        <button class="btn-secondary" onclick="handleRegister()">Register New User</button>
+    </div>
+
+    <div id="dashboard-container" class="card hidden">
+        <div class="nav-tabs">
+            <button id="tab-books" class="active" onclick="switchTab('books')">Books Dashboard</button>
+            <button id="tab-profile" onclick="switchTab('profile')">My Profile</button>
+        </div>
+
+        <div id="view-books">
+            <h2>Library Books</h2>
+            <h3>Add a New Book</h3>
+            <input type="text" id="book-title" placeholder="Book Title">
+            <input type="text" id="book-author" placeholder="Author">
+            <button onclick="addBook()">Add Book</button>
+
+            <h3>Available Books</h3>
+            <ul id="book-list"></ul>
+        </div>
+
+        <div id="view-profile" class="hidden">
+            <h2>User Profile</h2>
+            <div class="profile-info">
+                <p><strong>Username:</strong> <span id="prof-username"></span></p>
+                <p><strong>Role:</strong> Registered Member</p>
+                <p><strong>Status:</strong> <span style="color: green; font-weight: bold;">Active</span></p>
+            </div>
+        </div>
+        
+        <hr style="margin-top: 25px; border: 0; border-top: 1px solid #eee;">
+        <button onclick="handleLogout()" style="background: #dc3545; margin-top: 10px;">Logout</button>
+    </div>
+
+    <script>
+        // --- AUTHENTICATION ---
+        
+        async function handleRegister() {
+            const user = document.getElementById('username').value;
+            const pass = document.getElementById('password').value;
+
+            if (!user || !pass) return alert('Please enter both a username and password');
+
+            const response = await fetch('/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username: user, password: pass })
+            });
+
+            const data = await response.json();
+            if (response.ok) {
+                alert('Registration successful! You can now log in.');
+            } else {
+                alert(data.error);
+            }
+        }
+
+        async function handleLogin() {
+            const user = document.getElementById('username').value;
+            const pass = document.getElementById('password').value;
+
+            if (!user || !pass) return alert('Please enter your username and password');
+
+            const response = await fetch('/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username: user, password: pass })
+            });
+
+            const data = await response.json();
+            if (response.ok) {
+                document.getElementById('login-page').classList.add('hidden');
+                document.getElementById('dashboard-container').classList.remove('hidden');
+                document.getElementById('prof-username').innerText = user;
+                switchTab('books');
+                fetchBooks(); 
+            } else {
+                alert(data.error);
+            }
+        }
+
+        function handleLogout() {
+            document.getElementById('dashboard-container').classList.add('hidden');
+            document.getElementById('login-page').classList.remove('hidden');
+            document.getElementById('username').value = '';
+            document.getElementById('password').value = '';
+        }
+
+        // --- NAVIGATION & BOOKS ---
+
+        function switchTab(tabName) {
+            if (tabName === 'books') {
+                document.getElementById('view-books').classList.remove('hidden');
+                document.getElementById('view-profile').classList.add('hidden');
+                document.getElementById('tab-books').classList.add('active');
+                document.getElementById('tab-profile').classList.remove('active');
+            } else if (tabName === 'profile') {
+                document.getElementById('view-books').classList.add('hidden');
+                document.getElementById('view-profile').classList.remove('hidden');
+                document.getElementById('tab-books').classList.remove('active');
+                document.getElementById('tab-profile').classList.add('active');
+            }
+        }
+
+        async function fetchBooks() {
+            const response = await fetch('/books');
+            const books = await response.json();
+            const list = document.getElementById('book-list');
+            list.innerHTML = ''; 
+            books.forEach(book => {
+                list.innerHTML += `<li><strong>${book.title}</strong> <span>by ${book.author}</span></li>`;
+            });
+        }
+
+        async function addBook() {
+            const title = document.getElementById('book-title').value;
+            const author = document.getElementById('book-author').value;
+
+            if (!title || !author) return alert('Please fill in all fields');
+
+            await fetch('/books', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title, author })
+            });
+
+            document.getElementById('book-title').value = '';
+            document.getElementById('book-author').value = '';
+            fetchBooks();
+        }
+    </script>
+</body>
+</html>
